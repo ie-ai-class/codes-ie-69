@@ -82,7 +82,12 @@ def _(np):
 
     def initial_state():
         P = initial_params()
-        return {"params": P, "step": 0, "history": [float(forward(P)["J"])], "passes": 0}
+        return {
+            "params": P,
+            "step": 0,
+            "history": [float(forward(P)["J"])],
+            "passes": 0,
+        }
 
     return (
         LAST,
@@ -138,10 +143,19 @@ def _(LAST, backward, forward, initial_state, lr_slider, mo, set_S, update):
             S = _commit(S)
         return {**S, "step": LAST}
 
-    prev_btn = mo.ui.button(label="◀ Prev", on_click=lambda _: set_S(lambda S: {**S, "step": max(0, S["step"] - 1)}))
+    prev_btn = mo.ui.button(
+        label="◀ Prev",
+        on_click=lambda _: set_S(lambda S: {**S, "step": max(0, S["step"] - 1)}),
+    )
     next_btn = mo.ui.button(label="Next ▶", on_click=lambda _: set_S(_advance))
-    pass_btn = mo.ui.button(label="⏭ Run full pass", kind="success", on_click=lambda _: set_S(_full_pass))
-    reset_btn = mo.ui.button(label="⟲ Reset weights", kind="danger", on_click=lambda _: set_S(initial_state()))
+    pass_btn = mo.ui.button(
+        label="⏭ Run full pass", kind="success", on_click=lambda _: set_S(_full_pass)
+    )
+    reset_btn = mo.ui.button(
+        label="⟲ Reset weights",
+        kind="danger",
+        on_click=lambda _: set_S(initial_state()),
+    )
     return next_btn, pass_btn, prev_btn, reset_btn
 
 
@@ -151,13 +165,24 @@ def _(LAST, X_IN, Y_T, np, plt):
     C_POS, C_NEG = "#3a6ea5", "#7d3c98"  # weight sign colours
     C_FWD, C_BWD, C_NEW = "#e67e22", "#c0392b", "#1e8449"
     POS = {
-        "x1": (0, 1.8), "x2": (0, -1.8),
-        "z11": (3.6, 1.8), "h1": (5.6, 1.8),
-        "z12": (3.6, -1.8), "h2": (5.6, -1.8),
-        "z2": (9.2, 0), "yh": (11.2, 0), "J": (13.6, 0), "y": (13.6, -2.4),
+        "x1": (0, 1.8),
+        "x2": (0, -1.8),
+        "z11": (3.6, 1.8),
+        "h1": (5.6, 1.8),
+        "z12": (3.6, -1.8),
+        "h2": (5.6, -1.8),
+        "z2": (9.2, 0),
+        "yh": (11.2, 0),
+        "J": (13.6, 0),
+        "y": (13.6, -2.4),
     }
     R = 0.66
-    W1_NAME = {(0, 0): "w^{(1)}_{11}", (0, 1): "w^{(1)}_{12}", (1, 0): "w^{(1)}_{21}", (1, 1): "w^{(1)}_{22}"}
+    W1_NAME = {
+        (0, 0): "w^{(1)}_{11}",
+        (0, 1): "w^{(1)}_{12}",
+        (1, 0): "w^{(1)}_{21}",
+        (1, 1): "w^{(1)}_{22}",
+    }
     W2_NAME = {0: "w^{(2)}_1", 1: "w^{(2)}_2"}
     B1_NAME = {0: "b^{(1)}_1", 1: "b^{(1)}_2"}
     B2_NAME = "b^{(2)}"
@@ -170,8 +195,19 @@ def _(LAST, X_IN, Y_T, np, plt):
         u = _unit(POS[a], POS[b])
         s = np.add(POS[a], R * u)
         e = np.subtract(POS[b], R * u)
-        ax.annotate("", xy=e, xytext=s, arrowprops=dict(arrowstyle="-|>", color=color, lw=lw, ls=ls,
-                                                        alpha=alpha, mutation_scale=14))
+        ax.annotate(
+            "",
+            xy=e,
+            xytext=s,
+            arrowprops=dict(
+                arrowstyle="-|>",
+                color=color,
+                lw=lw,
+                ls=ls,
+                alpha=alpha,
+                mutation_scale=14,
+            ),
+        )
 
     def _back_arrow(ax, a, b, label, rad, strong):
         """Curved dashed red arrow from node a back to node b, as in Figure 3."""
@@ -183,30 +219,85 @@ def _(LAST, X_IN, Y_T, np, plt):
         start = A + R * (c * u + s * n)
         end = B + R * (-c * u + s * n)
         col = C_BWD if strong else "#e6a19a"
-        ax.annotate("", xy=end, xytext=start, arrowprops=dict(
-            arrowstyle="-|>", color=col, lw=2.4 if strong else 1.5, ls="--",
-            connectionstyle=f"arc3,rad={rad}", mutation_scale=14))
+        ax.annotate(
+            "",
+            xy=end,
+            xytext=start,
+            arrowprops=dict(
+                arrowstyle="-|>",
+                color=col,
+                lw=2.4 if strong else 1.5,
+                ls="--",
+                connectionstyle=f"arc3,rad={rad}",
+                mutation_scale=14,
+            ),
+        )
         mid = (start + end) / 2
         dd = end - start
         apex = mid + 0.5 * rad * np.array([dd[1], -dd[0]])
         lp = apex + 0.28 * n
-        ax.text(*lp, label, color=col, fontsize=10, ha="center", va="center",
-                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.9))
+        ax.text(
+            *lp,
+            label,
+            color=col,
+            fontsize=10,
+            ha="center",
+            va="center",
+            bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.9),
+        )
 
     def _node(ax, key, sym, fill, val=None, grad=None, hl=None, val_color="black"):
         x, y = POS[key]
-        ax.add_patch(plt.Circle((x, y), R, fc=fill, ec=hl or "#2c3e50", lw=3.2 if hl else 1.5, zorder=3))
-        ax.text(x, y + (0.24 if val is not None else 0), sym, ha="center", va="center", fontsize=14, zorder=4)
+        ax.add_patch(
+            plt.Circle(
+                (x, y), R, fc=fill, ec=hl or "#2c3e50", lw=3.2 if hl else 1.5, zorder=3
+            )
+        )
+        ax.text(
+            x,
+            y + (0.24 if val is not None else 0),
+            sym,
+            ha="center",
+            va="center",
+            fontsize=14,
+            zorder=4,
+        )
         if val is not None:
-            ax.text(x, y - 0.08, f"{val:.3f}", ha="center", va="center", fontsize=10,
-                    color=val_color, weight="bold", zorder=4)
+            ax.text(
+                x,
+                y - 0.08,
+                f"{val:.3f}",
+                ha="center",
+                va="center",
+                fontsize=10,
+                color=val_color,
+                weight="bold",
+                zorder=4,
+            )
         if grad is not None:
-            ax.text(x, y - 0.35, f"{grad:+.3f}", ha="center", va="center", fontsize=9.5,
-                    color=C_BWD, weight="bold", zorder=4)
+            ax.text(
+                x,
+                y - 0.35,
+                f"{grad:+.3f}",
+                ha="center",
+                va="center",
+                fontsize=9.5,
+                color=C_BWD,
+                weight="bold",
+                zorder=4,
+            )
 
     def _label(ax, xy, text, color="black", ha="center", size=10.5):
-        ax.text(*xy, text, ha=ha, va="center", fontsize=size, color=color, zorder=5,
-                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.92))
+        ax.text(
+            *xy,
+            text,
+            ha=ha,
+            va="center",
+            fontsize=size,
+            color=color,
+            zorder=5,
+            bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.92),
+        )
 
     def draw_network(P, f, g, newP, fn, k, title, title_color):
         fig, ax = plt.subplots(figsize=(16, 7.4))
@@ -221,72 +312,154 @@ def _(LAST, X_IN, Y_T, np, plt):
         vcol = C_NEW if checking else "black"
 
         # Layer labels and neuron boxes
-        for xl, txt in [(0, "Input layer"), (4.6, "Hidden layer"), (10.2, "Output layer"), (13.6, "Loss")]:
-            ax.text(xl, 3.65, txt, ha="center", fontsize=12, style="italic", color="gray")
-        for (x0, y0, x1, y1) in [(2.8, 1.0, 6.4, 2.6), (2.8, -2.6, 6.4, -1.0), (8.4, -0.8, 12.0, 0.8)]:
-            ax.add_patch(plt.Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, ls="--", ec="#bbbbbb",
-                                       lw=1.2, zorder=1))
+        for xl, txt in [
+            (0, "Input layer"),
+            (4.6, "Hidden layer"),
+            (10.2, "Output layer"),
+            (13.6, "Loss"),
+        ]:
+            ax.text(
+                xl, 3.65, txt, ha="center", fontsize=12, style="italic", color="gray"
+            )
+        for x0, y0, x1, y1 in [
+            (2.8, 1.0, 6.4, 2.6),
+            (2.8, -2.6, 6.4, -1.0),
+            (8.4, -0.8, 12.0, 0.8),
+        ]:
+            ax.add_patch(
+                plt.Rectangle(
+                    (x0, y0),
+                    x1 - x0,
+                    y1 - y0,
+                    fill=False,
+                    ls="--",
+                    ec="#bbbbbb",
+                    lw=1.2,
+                    zorder=1,
+                )
+            )
 
         # ── Active highlights for this step ──
-        fwd_edges = {1: ["x1z11", "x1z12", "x2z11", "x2z12"], 2: ["s1", "s2"], 3: ["h1z2", "h2z2"],
-                     4: ["so"], 5: ["yhJ", "yJ"]}.get(k, [])
-        grad_edges = {8: ["h1z2", "h2z2"], 10: ["x1z11", "x1z12", "x2z11", "x2z12"]}.get(k, [])
-        hl_nodes = {1: ["z11", "z12"], 2: ["h1", "h2"], 3: ["z2"], 4: ["yh"], 5: ["J"]}.get(k, [])
-        bhl_nodes = {6: ["yh"], 7: ["z2"], 8: ["z2"], 9: ["h1", "h2", "z11", "z12"], 10: ["z11", "z12"]}.get(k, [])
+        fwd_edges = {
+            1: ["x1z11", "x1z12", "x2z11", "x2z12"],
+            2: ["s1", "s2"],
+            3: ["h1z2", "h2z2"],
+            4: ["so"],
+            5: ["yhJ", "yJ"],
+        }.get(k, [])
+        grad_edges = {
+            8: ["h1z2", "h2z2"],
+            10: ["x1z11", "x1z12", "x2z11", "x2z12"],
+        }.get(k, [])
+        hl_nodes = {
+            1: ["z11", "z12"],
+            2: ["h1", "h2"],
+            3: ["z2"],
+            4: ["yh"],
+            5: ["J"],
+        }.get(k, [])
+        bhl_nodes = {
+            6: ["yh"],
+            7: ["z2"],
+            8: ["z2"],
+            9: ["h1", "h2", "z11", "z12"],
+            10: ["z11", "z12"],
+        }.get(k, [])
         if checking:
             hl_nodes = ["J"]
 
         def edge_style(key, w):
             if key in grad_edges:
                 return C_BWD, 3.0
-            if key in fwd_edges or (checking and key not in ("s1", "s2", "so", "yhJ", "yJ")):
+            if key in fwd_edges or (
+                checking and key not in ("s1", "s2", "so", "yhJ", "yJ")
+            ):
                 return (C_FWD if not checking else C_NEW), 3.0
             if w is None:
                 return "#7f8c8d", 1.6
             return (C_POS if w >= 0 else C_NEG), 0.8 + 2.2 * min(abs(w), 1.5)
 
         # ── Input → hidden weights ──
-        w1_edges = {"x1z11": ("x1", "z11", (0, 0), (1.8, 1.8), (0, -0.33)),
-                    "x2z11": ("x2", "z11", (0, 1), (1.08, -0.72), (0, 0.33)),
-                    "x1z12": ("x1", "z12", (1, 0), (1.08, 0.72), (0, -0.33)),
-                    "x2z12": ("x2", "z12", (1, 1), (1.8, -1.8), (0, 0.33))}
+        w1_edges = {
+            "x1z11": ("x1", "z11", (0, 0), (1.8, 1.8), (0, -0.33)),
+            "x2z11": ("x2", "z11", (0, 1), (1.08, -0.72), (0, 0.33)),
+            "x1z12": ("x1", "z12", (1, 0), (1.08, 0.72), (0, -0.33)),
+            "x2z12": ("x2", "z12", (1, 1), (1.8, -1.8), (0, 0.33)),
+        }
         for key, (a, b, ij, lp, goff) in w1_edges.items():
             w = Pv["W1"][ij]
             col, lw = edge_style(key, w)
             _edge(ax, a, b, col, lw)
             name = W1_NAME[ij]
             if k == 11:
-                _label(ax, lp, f"${name}$: {P['W1'][ij]:.3f} → {newP['W1'][ij]:.3f}", C_NEW)
+                _label(
+                    ax, lp, f"${name}$: {P['W1'][ij]:.3f} → {newP['W1'][ij]:.3f}", C_NEW
+                )
             else:
                 _label(ax, lp, f"${name}={w:.3f}$", vcol if checking else "black")
             if k == 10:
-                _label(ax, np.add(lp, goff), f"$\\partial J/\\partial {name}={g['W1'][ij]:+.3f}$", C_BWD, size=9.5)
+                _label(
+                    ax,
+                    np.add(lp, goff),
+                    f"$\\partial J/\\partial {name}={g['W1'][ij]:+.3f}$",
+                    C_BWD,
+                    size=9.5,
+                )
 
         # ── Hidden → output weights ──
-        w2_edges = {"h1z2": ("h1", "z2", 0, (7.22, 0.99), (0, -0.33)),
-                    "h2z2": ("h2", "z2", 1, (7.22, -0.99), (0, 0.33))}
+        w2_edges = {
+            "h1z2": ("h1", "z2", 0, (7.22, 0.99), (0, -0.33)),
+            "h2z2": ("h2", "z2", 1, (7.22, -0.99), (0, 0.33)),
+        }
         for key, (a, b, i, lp, goff) in w2_edges.items():
             w = Pv["W2"][i]
             col, lw = edge_style(key, w)
             _edge(ax, a, b, col, lw)
             name = W2_NAME[i]
             if k == 11:
-                _label(ax, lp, f"${name}$: {P['W2'][i]:.3f} → {newP['W2'][i]:.3f}", C_NEW)
+                _label(
+                    ax, lp, f"${name}$: {P['W2'][i]:.3f} → {newP['W2'][i]:.3f}", C_NEW
+                )
             else:
                 _label(ax, lp, f"${name}={w:.3f}$", vcol if checking else "black")
             if 8 <= k <= 10:
-                _label(ax, np.add(lp, goff), f"$\\partial J/\\partial {name}={g['W2'][i]:+.3f}$", C_BWD, size=9.5)
+                _label(
+                    ax,
+                    np.add(lp, goff),
+                    f"$\\partial J/\\partial {name}={g['W2'][i]:+.3f}$",
+                    C_BWD,
+                    size=9.5,
+                )
 
         # ── Sigmoid arrows and loss arrows ──
         for key, a, b in [("s1", "z11", "h1"), ("s2", "z12", "h2"), ("so", "z2", "yh")]:
             col, lw = edge_style(key, None)
-            _edge(ax, a, b, col if key in fwd_edges else C_POS, lw if key in fwd_edges else 1.8)
-            ax.text((POS[a][0] + POS[b][0]) / 2, POS[a][1] + 0.2, r"$\sigma$", ha="center", fontsize=13,
-                    color=C_FWD if key in fwd_edges else C_POS)
+            _edge(
+                ax,
+                a,
+                b,
+                col if key in fwd_edges else C_POS,
+                lw if key in fwd_edges else 1.8,
+            )
+            ax.text(
+                (POS[a][0] + POS[b][0]) / 2,
+                POS[a][1] + 0.2,
+                r"$\sigma$",
+                ha="center",
+                fontsize=13,
+                color=C_FWD if key in fwd_edges else C_POS,
+            )
         for key, a in [("yhJ", "yh"), ("yJ", "y")]:
             col = C_FWD if key in fwd_edges else "#a93226"
             _edge(ax, a, "J", col, 3.0 if key in fwd_edges else 1.8)
-        ax.text(POS["J"][0], POS["J"][1] + 1.0, r"$J=(y-\hat{y})^2$", ha="center", fontsize=11, color="#a93226")
+        ax.text(
+            POS["J"][0],
+            POS["J"][1] + 1.0,
+            r"$J=(y-\hat{y})^2$",
+            ha="center",
+            fontsize=11,
+            color="#a93226",
+        )
 
         # ── Biases ──
         def bias_text(name, old, new, gval, active_step, show_grad, xy, gxy, ha):
@@ -294,47 +467,158 @@ def _(LAST, X_IN, Y_T, np, plt):
                 _label(ax, xy, f"$+\\,{name}$: {old:.3f} → {new:.3f}", C_NEW, ha=ha)
             else:
                 col = C_FWD if k == active_step else vcol
-                _label(ax, xy, f"$+\\,{name}={new if checking else old:.3f}$", col, ha=ha)
+                _label(
+                    ax, xy, f"$+\\,{name}={new if checking else old:.3f}$", col, ha=ha
+                )
             if show_grad:
-                _label(ax, gxy, f"$\\partial J/\\partial {name}={gval:+.3f}$", C_BWD, ha=ha, size=9.5)
+                _label(
+                    ax,
+                    gxy,
+                    f"$\\partial J/\\partial {name}={gval:+.3f}$",
+                    C_BWD,
+                    ha=ha,
+                    size=9.5,
+                )
 
-        bias_text(B1_NAME[0], P["b1"][0], newP["b1"][0], g["b1"][0], 1, k == 10, (3.0, 2.95), (3.0, 3.3), "right")
-        bias_text(B1_NAME[1], P["b1"][1], newP["b1"][1], g["b1"][1], 1, k == 10, (3.0, -2.95), (3.0, -3.3), "right")
-        bias_text(B2_NAME, P["b2"], newP["b2"], g["b2"], 3, 8 <= k <= 10, (9.2, -1.1), (9.2, -1.45), "center")
+        bias_text(
+            B1_NAME[0],
+            P["b1"][0],
+            newP["b1"][0],
+            g["b1"][0],
+            1,
+            k == 10,
+            (3.0, 2.95),
+            (3.0, 3.3),
+            "right",
+        )
+        bias_text(
+            B1_NAME[1],
+            P["b1"][1],
+            newP["b1"][1],
+            g["b1"][1],
+            1,
+            k == 10,
+            (3.0, -2.95),
+            (3.0, -3.3),
+            "right",
+        )
+        bias_text(
+            B2_NAME,
+            P["b2"],
+            newP["b2"],
+            g["b2"],
+            3,
+            8 <= k <= 10,
+            (9.2, -1.1),
+            (9.2, -1.45),
+            "center",
+        )
 
         # ── Backward arrows (local derivatives, as in Figure 3) ──
         if 6 <= k <= 10:
-            _back_arrow(ax, "J", "yh", f"$\\partial J/\\partial\\hat{{y}}={g['dJ_dyh']:+.3f}$", 0.45, k == 6)
+            _back_arrow(
+                ax,
+                "J",
+                "yh",
+                f"$\\partial J/\\partial\\hat{{y}}={g['dJ_dyh']:+.3f}$",
+                0.45,
+                k == 6,
+            )
         if 7 <= k <= 10:
-            _back_arrow(ax, "yh", "z2", f"$\\sigma'(z^{{(2)}})={g['s2']:.3f}$", 0.45, k == 7)
+            _back_arrow(
+                ax, "yh", "z2", f"$\\sigma'(z^{{(2)}})={g['s2']:.3f}$", 0.45, k == 7
+            )
         if 9 <= k <= 10:
             _back_arrow(ax, "z2", "h1", f"$w^{{(2)}}_1={P['W2'][0]:.3f}$", 0.3, k == 9)
             _back_arrow(ax, "z2", "h2", f"$w^{{(2)}}_2={P['W2'][1]:.3f}$", -0.3, k == 9)
-            _back_arrow(ax, "h1", "z11", f"$\\sigma'(z^{{(1)}}_1)={g['s1'][0]:.3f}$", 0.5, k == 9)
-            _back_arrow(ax, "h2", "z12", f"$\\sigma'(z^{{(1)}}_2)={g['s1'][1]:.3f}$", -0.5, k == 9)
+            _back_arrow(
+                ax,
+                "h1",
+                "z11",
+                f"$\\sigma'(z^{{(1)}}_1)={g['s1'][0]:.3f}$",
+                0.5,
+                k == 9,
+            )
+            _back_arrow(
+                ax,
+                "h2",
+                "z12",
+                f"$\\sigma'(z^{{(1)}}_2)={g['s1'][1]:.3f}$",
+                -0.5,
+                k == 9,
+            )
 
         # ── Nodes ──
         show = lambda s: checking or (k >= s)  # forward value known?
         bshow = lambda s: (not checking) and k >= s and k <= 11  # gradient known?
-        fill_in, fill_pre, fill_act, fill_loss = "#e5e7e9", "white", "#dce9f7", "#fdecea"
+        fill_in, fill_pre, fill_act, fill_loss = (
+            "#e5e7e9",
+            "white",
+            "#dce9f7",
+            "#fdecea",
+        )
+
         def hl(n):
             if n in hl_nodes:
                 return C_NEW if checking else C_FWD
             return C_BWD if n in bhl_nodes else None
+
         _node(ax, "x1", "$x_1$", fill_in, X_IN[0])
         _node(ax, "x2", "$x_2$", fill_in, X_IN[1])
         _node(ax, "y", "$y$", fill_in, Y_T)
-        ax.text(POS["y"][0] - 0.85, POS["y"][1], "target", ha="right", va="center", fontsize=10, color="gray")
+        ax.text(
+            POS["y"][0] - 0.85,
+            POS["y"][1],
+            "target",
+            ha="right",
+            va="center",
+            fontsize=10,
+            color="gray",
+        )
         for i, (zk, hk) in enumerate([("z11", "h1"), ("z12", "h2")]):
-            _node(ax, zk, f"$z^{{(1)}}_{i + 1}$", fill_pre, fv["z1"][i] if show(1) else None,
-                  g["dJ_dz1"][i] if bshow(9) else None, hl(zk), vcol)
-            _node(ax, hk, f"$h_{i + 1}$", fill_act, fv["h"][i] if show(2) else None,
-                  g["dJ_dh"][i] if bshow(9) else None, hl(hk), vcol)
-        _node(ax, "z2", "$z^{(2)}$", fill_pre, fv["z2"] if show(3) else None,
-              g["dJ_dz2"] if bshow(7) else None, hl("z2"), vcol)
-        _node(ax, "yh", r"$\hat{y}$", fill_act, fv["yh"] if show(4) else None,
-              g["dJ_dyh"] if bshow(6) else None, hl("yh"), vcol)
-        _node(ax, "J", "$J$", fill_loss, fv["J"] if show(5) else None, None, hl("J"), vcol)
+            _node(
+                ax,
+                zk,
+                f"$z^{{(1)}}_{i + 1}$",
+                fill_pre,
+                fv["z1"][i] if show(1) else None,
+                g["dJ_dz1"][i] if bshow(9) else None,
+                hl(zk),
+                vcol,
+            )
+            _node(
+                ax,
+                hk,
+                f"$h_{i + 1}$",
+                fill_act,
+                fv["h"][i] if show(2) else None,
+                g["dJ_dh"][i] if bshow(9) else None,
+                hl(hk),
+                vcol,
+            )
+        _node(
+            ax,
+            "z2",
+            "$z^{(2)}$",
+            fill_pre,
+            fv["z2"] if show(3) else None,
+            g["dJ_dz2"] if bshow(7) else None,
+            hl("z2"),
+            vcol,
+        )
+        _node(
+            ax,
+            "yh",
+            r"$\hat{y}$",
+            fill_act,
+            fv["yh"] if show(4) else None,
+            g["dJ_dyh"] if bshow(6) else None,
+            hl("yh"),
+            vcol,
+        )
+        _node(
+            ax, "J", "$J$", fill_loss, fv["J"] if show(5) else None, None, hl("J"), vcol
+        )
 
         fig.tight_layout()
         return fig
@@ -347,15 +631,33 @@ def _(LAST, Y_T):
     # ── Step descriptions (LaTeX with live numbers) ──────────────────────────
     STEP_NAMES = [
         ("Ready", "start"),
-        ("Hidden pre-activation", "fwd"), ("Hidden activation", "fwd"), ("Output pre-activation", "fwd"),
-        ("Prediction ŷ", "fwd"), ("Loss J", "fwd"),
-        ("∂J/∂ŷ", "bwd"), ("∂J/∂z⁽²⁾", "bwd"), ("Output-layer gradients", "bwd"),
-        ("∂J/∂h, ∂J/∂z⁽¹⁾", "bwd"), ("Hidden-layer gradients", "bwd"),
-        ("Update", "upd"), ("Did the loss go down?", "chk"),
+        ("Hidden pre-activation", "fwd"),
+        ("Hidden activation", "fwd"),
+        ("Output pre-activation", "fwd"),
+        ("Prediction ŷ", "fwd"),
+        ("Loss J", "fwd"),
+        ("∂J/∂ŷ", "bwd"),
+        ("∂J/∂z⁽²⁾", "bwd"),
+        ("Output-layer gradients", "bwd"),
+        ("∂J/∂h, ∂J/∂z⁽¹⁾", "bwd"),
+        ("Hidden-layer gradients", "bwd"),
+        ("Update", "upd"),
+        ("Did the loss go down?", "chk"),
     ]
-    PHASE_COLOR = {"start": "#7f8c8d", "fwd": "#e67e22", "bwd": "#c0392b", "upd": "#1e8449", "chk": "#1e8449"}
-    PHASE_NAME = {"start": "", "fwd": "Forward pass", "bwd": "Backpropagation", "upd": "Gradient descent",
-                  "chk": "Forward pass with new parameters"}
+    PHASE_COLOR = {
+        "start": "#7f8c8d",
+        "fwd": "#e67e22",
+        "bwd": "#c0392b",
+        "upd": "#1e8449",
+        "chk": "#1e8449",
+    }
+    PHASE_NAME = {
+        "start": "",
+        "fwd": "Forward pass",
+        "bwd": "Backpropagation",
+        "upd": "Gradient descent",
+        "chk": "Forward pass with new parameters",
+    }
 
     def n(v):
         return f"{v:.3f}"
@@ -383,8 +685,8 @@ def _(LAST, Y_T):
             return (
                 "**Step 1 — Hidden layer (pre-activation).** Weighted sums entering each hidden neuron:\n\n"
                 "$$\\begin{aligned}"
-                f"z^{{(1)}}_1 &= w^{{(1)}}_{{11}}x_1 + w^{{(1)}}_{{12}}x_2 + b^{{(1)}}_1 = {p(W1[0,0])}({x1}) + {p(W1[0,1])}({x2}) + {p(b1[0])} = {box(f['z1'][0])}\\\\"
-                f"z^{{(1)}}_2 &= w^{{(1)}}_{{21}}x_1 + w^{{(1)}}_{{22}}x_2 + b^{{(1)}}_2 = {p(W1[1,0])}({x1}) + {p(W1[1,1])}({x2}) + {p(b1[1])} = {box(f['z1'][1])}"
+                f"z^{{(1)}}_1 &= w^{{(1)}}_{{11}}x_1 + w^{{(1)}}_{{12}}x_2 + b^{{(1)}}_1 = {p(W1[0, 0])}({x1}) + {p(W1[0, 1])}({x2}) + {p(b1[0])} = {box(f['z1'][0])}\\\\"
+                f"z^{{(1)}}_2 &= w^{{(1)}}_{{21}}x_1 + w^{{(1)}}_{{22}}x_2 + b^{{(1)}}_2 = {p(W1[1, 0])}({x1}) + {p(W1[1, 1])}({x2}) + {p(b1[1])} = {box(f['z1'][1])}"
                 "\\end{aligned}$$"
             )
         if k == 2:
@@ -457,21 +759,35 @@ def _(LAST, Y_T):
                         f"{pd('J', f'w^{{(1)}}_{{{i + 1}{j + 1}}}')} &= {pd('J', f'z^{{(1)}}_{i + 1}')}\\cdot x_{j + 1} "
                         f"= {p(g['dJ_dz1'][i])}({[x1, x2][j]}) = {box(g['W1'][i, j])}"
                     )
-                rows.append(f"{pd('J', f'b^{{(1)}}_{i + 1}')} &= {pd('J', f'z^{{(1)}}_{i + 1}')}\\cdot 1 = {box(g['b1'][i])}")
+                rows.append(
+                    f"{pd('J', f'b^{{(1)}}_{i + 1}')} &= {pd('J', f'z^{{(1)}}_{i + 1}')}\\cdot 1 = {box(g['b1'][i])}"
+                )
             return (
                 "**Backprop 5 — Hidden-layer gradients.** Again (error signal) × (input to that weight):\n\n"
                 "$$\\begin{aligned}" + "\\\\".join(rows) + "\\end{aligned}$$\n\n"
                 "$w^{(1)}_{11}$ and $w^{(1)}_{21}$ get **zero** gradient because their input is $x_1 = 0$."
             )
         if k == 11:
-            items = [("w^{(2)}_1", W2[0], g["W2"][0], newP["W2"][0]),
-                     ("w^{(2)}_2", W2[1], g["W2"][1], newP["W2"][1]),
-                     ("b^{(2)}", b2, g["b2"], newP["b2"])]
+            items = [
+                ("w^{(2)}_1", W2[0], g["W2"][0], newP["W2"][0]),
+                ("w^{(2)}_2", W2[1], g["W2"][1], newP["W2"][1]),
+                ("b^{(2)}", b2, g["b2"], newP["b2"]),
+            ]
             for i in range(2):
                 for j in range(2):
-                    items.append((f"w^{{(1)}}_{{{i + 1}{j + 1}}}", W1[i, j], g["W1"][i, j], newP["W1"][i, j]))
+                    items.append(
+                        (
+                            f"w^{{(1)}}_{{{i + 1}{j + 1}}}",
+                            W1[i, j],
+                            g["W1"][i, j],
+                            newP["W1"][i, j],
+                        )
+                    )
                 items.append((f"b^{{(1)}}_{i + 1}", b1[i], g["b1"][i], newP["b1"][i]))
-            rows = [f"{nm} &\\leftarrow {n(o)} - ({lr:g}){p(gr)} = {box(nw)}" for nm, o, gr, nw in items]
+            rows = [
+                f"{nm} &\\leftarrow {n(o)} - ({lr:g}){p(gr)} = {box(nw)}"
+                for nm, o, gr, nw in items
+            ]
             return (
                 f"**Update — gradient descent** with $\\eta = {lr:g}$: "
                 "$\\;w \\leftarrow w - \\eta\\,\\dfrac{\\partial J}{\\partial w}$\n\n"
@@ -481,8 +797,8 @@ def _(LAST, Y_T):
         dJ = fn["J"] - f["J"]
         verdict = (
             "✅ The loss went **down**: the prediction moved toward the target."
-            if dJ < 0 else
-            "⚠️ The loss went **up**: the learning rate is too large and the step overshot."
+            if dJ < 0
+            else "⚠️ The loss went **up**: the learning rate is too large and the step overshot."
         )
         return (
             "**Check — forward pass again with the new parameters.**\n\n"
@@ -507,8 +823,10 @@ def _(LAST, Y_T):
                 style = f"background:white;color:{col};border:1px solid {col}"
             else:
                 style = "background:white;color:#aaa;border:1px solid #ddd"
-            pills.append(f"<span style='{style};padding:2px 8px;border-radius:10px;margin:2px;"
-                         f"font-size:0.85em;display:inline-block'>{i}. {name}</span>")
+            pills.append(
+                f"<span style='{style};padding:2px 8px;border-radius:10px;margin:2px;"
+                f"font-size:0.85em;display:inline-block'>{i}. {name}</span>"
+            )
         return "<div style='line-height:1.9'>" + "".join(pills) + "</div>"
 
     assert len(STEP_NAMES) == LAST + 1
@@ -536,7 +854,10 @@ def _(LAST, n, plt):
             ("$b^{(1)}_2$", P["b1"][1], g["b1"][1], newP["b1"][1], k >= 10),
         ]
         md = "| Parameter | Old | Gradient $\\partial J/\\partial(\\cdot)$ | New |\n|---|---:|---:|---:|\n"
-        md += "\n".join(f"| {nm} | {n(o)} | {cell_g(gr, kn)} | {cell_n(nw)} |" for nm, o, gr, nw, kn in rows)
+        md += "\n".join(
+            f"| {nm} | {n(o)} | {cell_g(gr, kn)} | {cell_n(nw)} |"
+            for nm, o, gr, nw, kn in rows
+        )
         return md
 
     def loss_plot(history, k, J_new):
@@ -544,8 +865,14 @@ def _(LAST, n, plt):
         xs = list(range(len(history)))
         ax.plot(xs, history, "o-", color="#3a6ea5", ms=4, label="loss at start of pass")
         if k == LAST:
-            ax.plot([xs[-1], xs[-1] + 1], [history[-1], J_new], "o--", color="#1e8449", ms=5,
-                    label="after this update")
+            ax.plot(
+                [xs[-1], xs[-1] + 1],
+                [history[-1], J_new],
+                "o--",
+                color="#1e8449",
+                ms=5,
+                label="after this update",
+            )
         ax.set_xlabel("pass")
         ax.set_ylabel("loss $J$")
         ax.set_ylim(bottom=0)
@@ -605,8 +932,16 @@ def _(
     mo.vstack(
         [
             mo.hstack(
-                [lr_slider, prev_btn, next_btn, pass_btn, reset_btn,
-                 mo.md(f"**Pass {_S['passes'] + 1}, step {_k}/{LAST}** · passes completed: {_S['passes']}")],
+                [
+                    lr_slider,
+                    prev_btn,
+                    next_btn,
+                    pass_btn,
+                    reset_btn,
+                    mo.md(
+                        f"**Pass {_S['passes'] + 1}, step {_k}/{LAST}** · passes completed: {_S['passes']}"
+                    ),
+                ],
                 justify="start",
                 align="center",
             ),
@@ -614,7 +949,10 @@ def _(
             _net_html,
             mo.hstack(
                 [
-                    mo.callout(mo.md(step_text(_k, _P, _f, _g, _newP, _fn, _lr)), kind="neutral"),
+                    mo.callout(
+                        mo.md(step_text(_k, _P, _f, _g, _newP, _fn, _lr)),
+                        kind="neutral",
+                    ),
                     mo.vstack([mo.md(param_table(_P, _g, _newP, _k)), _lp_html]),
                 ],
                 widths=[3, 2],
